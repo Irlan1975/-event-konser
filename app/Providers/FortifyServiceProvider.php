@@ -47,6 +47,8 @@ class FortifyServiceProvider extends ServiceProvider
             'email' => $request->email,
             'token' => $request->route('token'),
         ]));
+
+        Fortify::confirmPasswordView(fn () => view('auth.confirm-password'));
     }
 
     private function configureRateLimiting(): void

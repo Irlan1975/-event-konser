@@ -7,9 +7,19 @@ use App\Models\Order;
 
 class ManualTransferGateway implements PaymentGateway
 {
+    public function key(): string
+    {
+        return 'bank_transfer';
+    }
+
     public function name(): string
     {
-        return 'Transfer Bank Manual';
+        return 'Transfer Bank Manual (BCA)';
+    }
+
+    public function isAvailable(): bool
+    {
+        return true;
     }
 
     /**
@@ -30,5 +40,20 @@ class ManualTransferGateway implements PaymentGateway
     public function requiresProofUpload(): bool
     {
         return true;
+    }
+
+    public function requiresUniqueCode(): bool
+    {
+        return true;
+    }
+
+    public function createTransaction(Order $order): ?string
+    {
+        return null;
+    }
+
+    public function checkoutUrl(Order $order): ?string
+    {
+        return null;
     }
 }

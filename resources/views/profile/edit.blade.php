@@ -31,7 +31,7 @@
                         @error('phone') <p class="mt-1.5 text-xs text-rose-400">{{ $message }}</p> @enderror
                     </div>
                     <div class="flex items-end">
-                        <span class="badge border-neon-purple/40 bg-neon-purple/10 text-neon-purple">
+                        <span class="badge border-neon/40 bg-neon/10 text-neon">
                             Role: {{ $user->isAdmin() ? 'Admin' : 'Pembeli' }}
                         </span>
                     </div>

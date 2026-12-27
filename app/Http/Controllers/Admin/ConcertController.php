@@ -115,6 +115,8 @@ class ConcertController extends Controller
     {
         unset($data['poster']);
 
+        $data['is_demo'] = (bool) ($data['is_demo'] ?? false);
+
         $rundown = is_array($data['rundown'] ?? null) ? $data['rundown'] : [];
         $rows = [];
 

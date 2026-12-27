@@ -2,7 +2,9 @@
 
 Aplikasi penjualan tiket konser berbasis **Laravel 13 + Blade + Tailwind CSS 4 + Alpine.js + MySQL (MariaDB)**.
 
-Fitur utama: katalog konser dengan filter, detail konser (lineup, rundown, FAQ), checkout dengan penguncian stok, transfer bank manual + unggah bukti, e-ticket QR + PDF, panel admin (CRUD konser/lineup/kategori tiket, verifikasi pembayaran, daftar pemegang tiket, check-in QR, export Excel), serta pembatalan otomatis pesanan kedaluwarsa lewat scheduler.
+Fitur utama: katalog konser dengan filter (cari artis/konser, kota, kategori, tanggal, urutan, tab mendatang/lampau), detail konser (lineup, rundown, FAQ, pemilih jumlah tiket), checkout dengan penguncian stok, transfer bank manual + unggah bukti, e-ticket QR + PDF, panel admin (CRUD konser/lineup/kategori tiket, verifikasi pembayaran, daftar pemegang tiket, check-in QR, export Excel), serta pembatalan otomatis pesanan kedaluwarsa lewat scheduler.
+
+Desain memakai identitas NeonTix: latar gelap `#09090B`, kartu `#18181B`, aksen lime `#A3E635`, font Inter + Plus Jakarta Sans, tanpa warna ungu/violet.
 
 ## 1. Cara Menjalankan
 
@@ -87,16 +89,25 @@ Atau akses lewat virtual host Herd/Laragon yang sudah menyetel environment denga
 | Pembeli | `sari@example.com` | `password` |
 | Pembeli | `dewi@example.com` | `password` |
 
-Data seeder: 3 konser lengkap (lineup, rundown, FAQ, 2–3 kategori tiket), 3 pesanan dummy (lunas + 2 e-ticket, menunggu verifikasi dengan bukti transfer, dan menunggu pembayaran), dan 1 bukti transfer contoh (`storage/app/public/payment-proofs/demo-proof.svg`).
+Data seeder: 8 event resmi Indonesia setelah 27 Desember 2026 (N.Flying, BIGBANG, Westlife, ENHYPEN, Maroon 5, TXT, TOTO, The Script) dengan jadwal, venue, kategori, harga, dan tautan sumber resmi; 4 event berlabel **DEMO** (3 mendatang + 1 arsip lampau) untuk menguji alur pemesanan; 3 pesanan dummy pada event demo (lunas + e-ticket, menunggu verifikasi, menunggu pembayaran); dan 1 bukti transfer contoh (`storage/app/public/payment-proofs/demo-proof.svg`).
+
+### Sumber data event
+
+- Event resmi ditandai `official_url`, `official_source`, dan `is_demo = false`. Kategori dan harga mengikuti pengumuman resmi promoter. Event resmi bisa di-checkout lewat alur NeonTix; kuota/stok tiket di NeonTix adalah kuota aplikasi (bukan data stok resmi promoter), dan tautan ke kanal tiket resmi promoter tetap ditampilkan di halaman event.
+- Event DEMO ditandai `is_demo = true` dan berlabel Demo di kartu/halaman event.
+- Semua event mendatang bisa dipesan di NeonTix; event lampau (arsip) ditutup dan checkout dialihkan kembali ke halaman detail.
+- Setelah 27 Desember 2026, verifikasi ulang jadwal dan harga di situs promoter sebelum mempublikasikan perubahan.
 
 ## 3. Struktur Folder Penting
 
 ```
 app/
-├─ Contracts/PaymentGateway.php        # kontrak pembayaran (ganti ke Midtrans di sini)
+├─ Contracts/PaymentGateway.php        # kontrak pembayaran (manual + Midtrans)
 ├─ Services/
 │  ├─ OrderService.php                 # create order, lockForUpdate, approve/reject, expire
 │  ├─ ManualTransferGateway.php        # implementasi transfer bank manual
+│  ├─ MidtransGateway.php             # pembayaran online (QRIS/VA/kartu) via Midtrans Snap
+│  ├─ PaymentGatewayResolver.php      # pemilihan metode pembayaran
 │  └─ QrCodeService.php                # QR e-ticket (SVG & PNG)
 ├─ Exports/                            # SalesExport, BuyerExport (Laravel Excel)
 ├─ Http/
@@ -132,7 +143,7 @@ routes/console.php                     # schedule orders:expire tiap menit
 - **Status pesanan**: `pending` → (unggah bukti) `waiting_verification` → (disetujui) `paid` → e-ticket terbit. Bisa juga `rejected`, `cancelled`, atau `expired`; stok dikembalikan saat reject/cancel/expire.
 - **E-ticket**: satu `ticket` per tiket dengan `ticket_code` acak; QR berisi kode tiket, PDF dihasilkan DomPDF.
 - **Check-in**: scan kamera (`html5-qrcode`) atau input manual; tiket ganda, tiket belum lunas, dan kode tidak dikenal ditolak.
-- **Ganti ke Midtrans**: buat implementasi baru `App\Contracts\PaymentGateway` (mis. `MidtransGateway`), lalu ubah binding di `AppServiceProvider::register()`. Alur checkout tidak perlu diubah.
+- **Pemilihan pembayaran**: checkout menampilkan metode yang tersedia. Transfer bank manual selalu aktif; pembayaran online Midtrans aktif bila `MIDTRANS_SERVER_KEY` diisi. Atur `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, dan `MIDTRANS_IS_PRODUCTION` di `.env`. Alur verifikasi pembayaran tetap backend (Midtrans diverifikasi lewat API/webhook), tidak pernah memalsukan sukses.
 
 ## 5. Catatan Teknis / Penyimpangan Kecil dari Spesifikasi
 
@@ -143,10 +154,12 @@ routes/console.php                     # schedule orders:expire tiap menit
 
 ## 6. Pemeriksaan yang Sudah Dilakukan
 
-- `php artisan migrate:fresh --seed` berhasil (3 konser, 3 pesanan, 2 e-ticket).
+- `php artisan migrate:fresh --seed` berhasil (12 konser: 8 event resmi + 4 demo, 3 pesanan demo, 2 e-ticket).
 - Halaman publik, login/registrasi, checkout, pesanan, e-ticket, PDF, dan seluruh halaman admin merespons 200; pembeli yang membuka `/admin` mendapat 403.
 - Alur checkout → unggah bukti → approve → e-ticket terbit → check-in berhasil, dan scan ganda ditolak.
 - Reject pembayaran mengembalikan stok; `orders:expire` membatalkan pesanan lewat 24 jam dan mengembalikan stok.
 - Export penjualan & pembeli menghasilkan file `.xlsx`; `php artisan schedule:list` menampilkan `orders:expire`.
-- `vendor/bin/phpstan analyse` tanpa error; `npm run build` berhasil.
+- `vendor/bin/phpstan analyse` tanpa error; `npm run build` berhasil; `pint --test` bersih.
+- Poster event dibuat khusus untuk proyek ini (ilustrasi orisinal, sudah dikompresi ke 660×888 JPEG). Semua event di seeder punya file poster; event baru tanpa file poster memakai cover tipografis otomatis.
+- Catatan lingkungan lokal: jika login MySQL `root` ditolak, `.env` bisa memakai SQLite (`DB_CONNECTION=sqlite`, `touch database/database.sqlite`, lalu `php artisan migrate:fresh --seed`). Salinan `.env` MySQL asli tersimpan di `.env.backup`.
 - Tampilan belum ditinjau lewat screenshot browser dan kamera QR belum diuji di perangkat fisik.

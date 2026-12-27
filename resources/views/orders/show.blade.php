@@ -109,6 +109,58 @@
                     </div>
                 @endif
 
+                @if ($order->isPendingPayment() && ! $requiresProof)
+                    <div class="card p-6" x-data="{ copied: '' }">
+                        <div class="flex flex-wrap items-end justify-between gap-3">
+                            <div>
+                                <h2 class="text-sm font-bold tracking-widest text-zinc-400 uppercase">Pembayaran Online</h2>
+                                <p class="mt-1 text-xs text-zinc-500">Metode: {{ $gatewayName ?? '' }}. Selesaikan pembayaran sebelum batas waktu.</p>
+                            </div>
+                            <div class="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-200"
+                                 x-data="{
+                                    deadline: new Date('{{ $order->expired_at->toIso8601String() }}').getTime(),
+                                    left: '',
+                                    init() {
+                                        const tick = () => {
+                                            const diff = this.deadline - Date.now();
+                                            if (diff <= 0) { this.left = 'Waktu habis'; return; }
+                                            const h = Math.floor(diff / 3600000);
+                                            const m = Math.floor(diff / 60000) % 60;
+                                            const s = Math.floor(diff / 1000) % 60;
+                                            this.left = `${h}j ${m}m ${s}d`;
+                                        };
+                                        tick();
+                                        setInterval(tick, 1000);
+                                    }
+                                 }">
+                                Bayar dalam <span class="font-bold" x-text="left"></span>
+                            </div>
+                        </div>
+
+                        <dl class="mt-5 space-y-3 text-sm">
+                            <div class="flex items-center justify-between gap-4 rounded-lg bg-ink-soft px-4 py-3">
+                                <dt class="text-zinc-400">Penyedia</dt>
+                                <dd class="font-semibold text-white">{{ $payment['provider'] ?? 'Midtrans' }}</dd>
+                            </div>
+                            <div class="flex items-center justify-between gap-4 rounded-lg border border-neon/30 bg-neon/5 px-4 py-3">
+                                <dt class="text-zinc-300">Jumlah bayar</dt>
+                                <dd class="font-display text-2xl text-neon"><x-rupiah :value="$order->grandTotal()" /></dd>
+                            </div>
+                        </dl>
+
+                        <div class="mt-5 flex flex-col gap-3 sm:flex-row">
+                            @if ($paymentUrl)
+                                <a href="{{ $paymentUrl }}" target="_blank" rel="noopener" class="btn-neon flex-1 text-center">Buka Halaman Pembayaran</a>
+                            @endif
+                            <a href="{{ route('orders.payment.callback', $order) }}" class="btn-ghost flex-1 text-center">Cek Status Pembayaran</a>
+                        </div>
+
+                        <p class="mt-4 text-xs leading-relaxed text-zinc-500">
+                            Setelah pembayaran berhasil, status akan diperbarui otomatis. Jika belum berubah, klik "Cek Status Pembayaran".
+                        </p>
+                    </div>
+                @endif
+
                 @if ($order->isAwaitingVerification() && $order->paymentProofUrl())
                     <div class="card p-6">
                         <h2 class="text-sm font-bold tracking-widest text-sky-300 uppercase">Menunggu Verifikasi</h2>

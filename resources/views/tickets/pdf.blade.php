@@ -8,42 +8,42 @@
         body {
             margin: 0;
             font-family: DejaVu Sans, sans-serif;
-            background: #0b0916;
-            color: #f4f4f5;
+            background: #09090B;
+            color: #FAFAFA;
             padding: 24px;
         }
         .ticket {
-            border: 1px solid #c6ff0033;
+            border: 1px solid #292932;
             border-radius: 18px;
             overflow: hidden;
+            background: #18181B;
         }
         .header {
-            background: #c6ff00;
-            color: #05040a;
+            background: #A3E635;
+            color: #09090B;
             padding: 18px 22px;
         }
         .brand { font-size: 24px; font-weight: bold; letter-spacing: 2px; }
-        .brand span { color: #05040a; }
         .subtitle { font-size: 9px; letter-spacing: 3px; text-transform: uppercase; margin-top: 2px; }
         .body { padding: 22px; }
         .concert { font-size: 26px; font-weight: bold; line-height: 1.1; margin: 0 0 6px; text-transform: uppercase; }
-        .meta { font-size: 10px; color: #a1a1aa; margin-bottom: 14px; }
+        .meta { font-size: 10px; color: #A1A1AA; margin-bottom: 14px; }
         .grid { width: 100%; border-collapse: collapse; }
         .grid td { vertical-align: top; padding: 0; }
         .qr { text-align: right; width: 150px; }
         .qr img { width: 140px; height: 140px; background: #fff; padding: 6px; border-radius: 8px; }
-        .label { font-size: 8px; letter-spacing: 2px; color: #71717a; text-transform: uppercase; margin-bottom: 2px; }
+        .label { font-size: 8px; letter-spacing: 2px; color: #A1A1AA; text-transform: uppercase; margin-bottom: 2px; }
         .value { font-size: 12px; font-weight: bold; margin-bottom: 12px; }
-        .code { font-size: 14px; letter-spacing: 1px; color: #c6ff00; font-weight: bold; }
-        .divider { border-top: 1px dashed #3f3f46; margin: 18px 0; }
-        .footer { font-size: 9px; color: #71717a; line-height: 1.6; }
-        .badge { display: inline-block; border: 1px solid #c6ff0066; color: #c6ff00; font-size: 8px; letter-spacing: 2px; padding: 3px 8px; border-radius: 20px; text-transform: uppercase; }
+        .code { font-size: 14px; letter-spacing: 1px; color: #A3E635; font-weight: bold; }
+        .divider { border-top: 1px dashed #292932; margin: 18px 0; }
+        .footer { font-size: 9px; color: #A1A1AA; line-height: 1.6; }
+        .badge { display: inline-block; border: 1px solid #65A30D; color: #A3E635; font-size: 8px; letter-spacing: 2px; padding: 3px 8px; border-radius: 20px; text-transform: uppercase; }
     </style>
 </head>
 <body>
     <div class="ticket">
         <div class="header">
-            <div class="brand">NEON<span>TIX</span></div>
+            <div class="brand">NEONTIX</div>
             <div class="subtitle">E-Ticket Resmi · Jangan Bagikan QR Code Ini</div>
         </div>
 

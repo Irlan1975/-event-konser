@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Contracts\PaymentGateway;
 use App\Models\Concert;
 use App\Models\Order;
 use App\Models\Ticket;
@@ -23,7 +24,7 @@ class OrderService
      * @param  array<int, int>  $quantities  [ticket_category_id => quantity]
      * @param  array{name: string, email: string, phone: string}  $customer
      */
-    public function create(User $user, Concert $concert, array $quantities, array $customer): Order
+    public function create(User $user, Concert $concert, array $quantities, array $customer, PaymentGateway $gateway): Order
     {
         $quantities = array_filter($quantities, fn (int $qty): bool => $qty > 0);
 
@@ -41,7 +42,7 @@ class OrderService
             ]);
         }
 
-        return DB::transaction(function () use ($user, $concert, $quantities, $customer): Order {
+        return DB::transaction(function () use ($user, $concert, $quantities, $customer, $gateway): Order {
             $categories = TicketCategory::query()
                 ->whereIn('id', array_keys($quantities))
                 ->where('concert_id', $concert->id)
@@ -90,7 +91,8 @@ class OrderService
                 'customer_email' => $customer['email'],
                 'customer_phone' => $customer['phone'],
                 'total' => $total,
-                'unique_code' => random_int(101, 999),
+                'unique_code' => $gateway->requiresUniqueCode() ? random_int(101, 999) : 0,
+                'payment_method' => $gateway->key(),
                 'status' => Order::STATUS_PENDING,
                 'expired_at' => $now->copy()->addHours(self::PAYMENT_WINDOW_HOURS),
             ]);
@@ -161,6 +163,49 @@ class OrderService
             $locked->update([
                 'status' => Order::STATUS_PAID,
                 'paid_at' => now(),
+                'rejection_reason' => null,
+            ]);
+
+            $order->refresh();
+        });
+    }
+
+    /**
+     * Konfirmasi pembayaran online yang sudah diverifikasi gateway.
+     */
+    public function confirmOnline(Order $order, string $reference): void
+    {
+        DB::transaction(function () use ($order, $reference): void {
+            $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
+
+            if ($locked->isPaid()) {
+                $order->refresh();
+
+                return;
+            }
+
+            if (! in_array($locked->status, [Order::STATUS_PENDING, Order::STATUS_WAITING], true)) {
+                $order->refresh();
+
+                return;
+            }
+
+            $locked->load('items');
+
+            foreach ($locked->items as $item) {
+                for ($i = 0; $i < $item->quantity; $i++) {
+                    Ticket::create([
+                        'order_item_id' => $item->id,
+                        'ticket_code' => Ticket::generateCode(),
+                        'holder_name' => $locked->customer_name,
+                    ]);
+                }
+            }
+
+            $locked->update([
+                'status' => Order::STATUS_PAID,
+                'paid_at' => now(),
+                'payment_reference' => $reference ?: $locked->payment_reference,
                 'rejection_reason' => null,
             ]);
 

@@ -31,7 +31,7 @@
         </div>
 
         <label class="flex items-center gap-2 text-sm text-zinc-400">
-            <input type="checkbox" name="remember" class="h-4 w-4 rounded border-white/20 bg-ink-soft accent-[#c6ff00]">
+            <input type="checkbox" name="remember" class="h-4 w-4 rounded border-white/20 bg-ink-soft accent-[#A3E635]">
             Ingat saya
         </label>
 

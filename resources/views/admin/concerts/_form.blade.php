@@ -107,6 +107,24 @@
                     </select>
                     @error('status') <p class="mt-1 text-xs text-rose-400">{{ $message }}</p> @enderror
                 </div>
+
+                <div class="mt-4">
+                    <label class="label" for="official_url">URL sumber resmi (opsional)</label>
+                    <input id="official_url" name="official_url" type="url" value="{{ old('official_url', $concert->official_url) }}" class="field" placeholder="https://...">
+                    <p class="mt-1 text-[11px] text-zinc-500">Jika diisi dan bukan event demo, halaman event menautkan ke kanal tiket resmi.</p>
+                    @error('official_url') <p class="mt-1 text-xs text-rose-400">{{ $message }}</p> @enderror
+                </div>
+
+                <div class="mt-4">
+                    <label class="label" for="official_source">Nama sumber / promoter (opsional)</label>
+                    <input id="official_source" name="official_source" type="text" value="{{ old('official_source', $concert->official_source) }}" class="field" placeholder="PK Entertainment">
+                    @error('official_source') <p class="mt-1 text-xs text-rose-400">{{ $message }}</p> @enderror
+                </div>
+
+                <label class="mt-4 flex items-center gap-2 text-sm text-zinc-300">
+                    <input type="checkbox" name="is_demo" value="1" @checked(old('is_demo', $concert->is_demo)) class="h-4 w-4 rounded border-white/20 bg-ink-soft accent-[#A3E635]">
+                    Tandai sebagai event DEMO (fiktif)
+                </label>
             </div>
 
             <div class="card p-6">

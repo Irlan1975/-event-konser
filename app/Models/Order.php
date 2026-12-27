@@ -30,8 +30,8 @@ use Illuminate\Support\Str;
  */
 #[Fillable([
     'user_id', 'concert_id', 'order_code', 'customer_name', 'customer_email',
-    'customer_phone', 'total', 'unique_code', 'status', 'payment_proof',
-    'rejection_reason', 'expired_at', 'paid_at',
+    'customer_phone', 'total', 'unique_code', 'payment_method', 'payment_reference',
+    'payment_url', 'status', 'payment_proof', 'rejection_reason', 'expired_at', 'paid_at',
 ])]
 class Order extends Model
 {

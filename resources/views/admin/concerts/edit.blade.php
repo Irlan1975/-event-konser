@@ -62,7 +62,7 @@
                                 @if ($artist->photoUrl())
                                     <img src="{{ $artist->photoUrl() }}" alt="{{ $artist->name }}" class="h-9 w-9 rounded-lg object-cover">
                                 @else
-                                    <span class="grid h-9 w-9 place-items-center rounded-lg bg-neon-purple/30 text-xs font-bold text-white">{{ $artist->initials() }}</span>
+                                    <span class="grid h-9 w-9 place-items-center rounded-lg bg-neon/15 text-xs font-bold text-neon">{{ $artist->initials() }}</span>
                                 @endif
                                 <div>
                                     <p class="text-sm font-semibold text-white">{{ $artist->name }}</p>

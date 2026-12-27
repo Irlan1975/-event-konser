@@ -16,30 +16,47 @@ class ConcertController extends Controller
             'kota' => ['nullable', 'string', 'max:80'],
             'genre' => ['nullable', 'string', 'max:80'],
             'tanggal' => ['nullable', 'date'],
+            'waktu' => ['nullable', 'in:upcoming,past'],
+            'sort' => ['nullable', 'in:terdekat,terjauh,termurah,termahal,nama'],
         ]);
 
-        $concerts = Concert::query()
+        $waktu = $filters['waktu'] ?? 'upcoming';
+        $sort = $filters['sort'] ?? ($waktu === 'past' ? 'terjauh' : 'terdekat');
+
+        $query = Concert::query()
             ->published()
-            ->upcoming()
             ->with(['ticketCategories', 'artists'])
+            ->when($waktu === 'past', fn (Builder $q) => $q->where('start_at', '<', now()), fn (Builder $q) => $q->where('start_at', '>=', now()))
             ->when($filters['q'] ?? null, function (Builder $query, string $search): void {
                 $query->where(function (Builder $query) use ($search): void {
                     $query->where('title', 'like', "%{$search}%")
                         ->orWhere('venue', 'like', "%{$search}%")
-                        ->orWhere('city', 'like', "%{$search}%");
+                        ->orWhere('city', 'like', "%{$search}%")
+                        ->orWhereHas('artists', fn (Builder $artists) => $artists->where('name', 'like', "%{$search}%"));
                 });
             })
             ->when($filters['kota'] ?? null, fn (Builder $query, string $city) => $query->where('city', $city))
             ->when($filters['genre'] ?? null, fn (Builder $query, string $genre) => $query->where('genre', $genre))
-            ->when($filters['tanggal'] ?? null, fn (Builder $query, string $date) => $query->whereDate('start_at', $date))
-            ->orderBy('start_at')
-            ->paginate(9)
-            ->withQueryString();
+            ->when($filters['tanggal'] ?? null, fn (Builder $query, string $date) => $query->whereDate('start_at', $date));
 
-        $cities = Concert::query()->published()->upcoming()->distinct()->orderBy('city')->pluck('city');
-        $genres = Concert::query()->published()->upcoming()->distinct()->orderBy('genre')->pluck('genre');
+        match ($sort) {
+            'terjauh' => $query->orderByDesc('start_at'),
+            'termurah' => $query->orderByRaw('(select min(price) from ticket_categories where ticket_categories.concert_id = concerts.id) asc')->orderBy('start_at'),
+            'termahal' => $query->orderByRaw('(select max(price) from ticket_categories where ticket_categories.concert_id = concerts.id) desc')->orderBy('start_at'),
+            'nama' => $query->orderBy('title'),
+            default => $query->orderBy('start_at'),
+        };
 
-        return view('concerts.index', compact('concerts', 'cities', 'genres', 'filters'));
+        $concerts = $query->paginate(9)->withQueryString();
+
+        $cities = Concert::query()->published()->distinct()->orderBy('city')->pluck('city');
+        $genres = Concert::query()->published()->distinct()->orderBy('genre')->pluck('genre');
+        $upcomingCount = Concert::query()->published()->upcoming()->count();
+        $pastCount = Concert::query()->published()->past()->count();
+
+        return view('concerts.index', compact(
+            'concerts', 'cities', 'genres', 'filters', 'waktu', 'sort', 'upcomingCount', 'pastCount',
+        ));
     }
 
     public function show(Concert $concert): View
@@ -52,11 +69,25 @@ class ConcertController extends Controller
             ->published()
             ->upcoming()
             ->whereKeyNot($concert->id)
-            ->where('genre', $concert->genre)
-            ->with('ticketCategories')
+            ->when($concert->genre, fn (Builder $query) => $query->where('genre', $concert->genre))
+            ->with(['ticketCategories', 'artists'])
             ->orderBy('start_at')
             ->take(3)
             ->get();
+
+        if ($related->count() < 3) {
+            $related = $related->concat(
+                Concert::query()
+                    ->published()
+                    ->upcoming()
+                    ->whereKeyNot($concert->id)
+                    ->whereNotIn('id', $related->pluck('id'))
+                    ->with(['ticketCategories', 'artists'])
+                    ->orderBy('start_at')
+                    ->take(3 - $related->count())
+                    ->get()
+            )->values();
+        }
 
         return view('concerts.show', compact('concert', 'related'));
     }

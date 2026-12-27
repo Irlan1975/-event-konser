@@ -140,6 +140,7 @@
                 <h2 class="text-sm font-bold tracking-widest text-zinc-400 uppercase">Riwayat</h2>
                 <div class="mt-3 space-y-2 text-xs text-zinc-400">
                     <p class="flex justify-between"><span>Dibuat</span><span class="text-zinc-200">{{ $order->created_at->translatedFormat('d M Y, H:i') }}</span></p>
+                    <p class="flex justify-between"><span>Metode bayar</span><span class="text-zinc-200">{{ $order->payment_method ?? '—' }}</span></p>
                     <p class="flex justify-between"><span>Batas bayar</span><span class="text-zinc-200">{{ $order->expired_at->translatedFormat('d M Y, H:i') }}</span></p>
                     <p class="flex justify-between"><span>Dibayar</span><span class="text-zinc-200">{{ $order->paid_at?->translatedFormat('d M Y, H:i') ?? '—' }}</span></p>
                 </div>
