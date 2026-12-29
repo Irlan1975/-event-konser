@@ -29,6 +29,7 @@
                         ['route' => 'admin.concerts.index', 'label' => 'Konser & Tiket', 'pattern' => 'admin.concerts.*', 'icon' => 'M4 6h16v12H4zM8 6v12M16 6v12'],
                         ['route' => 'admin.orders.index', 'label' => 'Pesanan', 'pattern' => 'admin.orders.*', 'icon' => 'M6 2h9l4 4v16H6zM9 12h6M9 16h6'],
                         ['route' => 'admin.tickets.index', 'label' => 'Pemegang Tiket', 'pattern' => 'admin.tickets.*', 'icon' => 'M4 9a3 3 0 0 0 0 6v3h16v-3a3 3 0 0 1 0-6V6H4z'],
+                        ['route' => 'admin.vouchers.index', 'label' => 'Voucher & Promo', 'pattern' => 'admin.vouchers.*', 'icon' => 'M20 12v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m16 0v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6m16 0H4'],
                         ['route' => 'admin.checkin.index', 'label' => 'Check-in', 'pattern' => 'admin.checkin.*', 'icon' => 'M4 4h6v6H4zM14 14h6v6h-6zM14 4h6M4 20h4M14 4v4M14 8h6'],
                     ];
                 @endphp

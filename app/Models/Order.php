@@ -32,6 +32,7 @@ use Illuminate\Support\Str;
     'user_id', 'concert_id', 'order_code', 'customer_name', 'customer_email',
     'customer_phone', 'total', 'unique_code', 'payment_method', 'payment_reference',
     'payment_url', 'status', 'payment_proof', 'rejection_reason', 'expired_at', 'paid_at',
+    'voucher_id', 'voucher_code', 'subtotal', 'discount_amount',
 ])]
 class Order extends Model
 {
@@ -54,6 +55,8 @@ class Order extends Model
     {
         return [
             'total' => 'decimal:2',
+            'subtotal' => 'decimal:2',
+            'discount_amount' => 'decimal:2',
             'unique_code' => 'integer',
             'expired_at' => 'datetime',
             'paid_at' => 'datetime',
@@ -74,6 +77,14 @@ class Order extends Model
     public function concert(): BelongsTo
     {
         return $this->belongsTo(Concert::class);
+    }
+
+    /**
+     * @return BelongsTo<Voucher, $this>
+     */
+    public function voucher(): BelongsTo
+    {
+        return $this->belongsTo(Voucher::class);
     }
 
     /**

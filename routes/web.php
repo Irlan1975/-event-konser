@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\ExportController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\TicketCategoryController;
 use App\Http\Controllers\Admin\TicketController as AdminTicketController;
+use App\Http\Controllers\Admin\VoucherController as AdminVoucherController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ConcertController;
 use App\Http\Controllers\DashboardController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\MidtransWebhookController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TicketController;
+use App\Http\Controllers\VoucherController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/pembayaran/midtrans/notifikasi', MidtransWebhookController::class)->name('midtrans.webhook');
@@ -38,6 +40,8 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('/tiket', [TicketController::class, 'index'])->name('tickets.index');
     Route::get('/tiket/{ticket}/pdf', [TicketController::class, 'pdf'])->name('tickets.pdf');
+
+    Route::post('/voucher/validate', [VoucherController::class, 'validate'])->name('vouchers.validate');
 
     Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profil', [ProfileController::class, 'update'])->name('profile.update');
@@ -67,6 +71,9 @@ Route::prefix('admin')
         Route::post('orders/{order}/reject', [AdminOrderController::class, 'reject'])->name('orders.reject');
 
         Route::get('tickets', [AdminTicketController::class, 'index'])->name('tickets.index');
+
+        Route::resource('vouchers', AdminVoucherController::class)->except('show');
+        Route::post('vouchers/{voucher}/toggle', [AdminVoucherController::class, 'toggle'])->name('vouchers.toggle');
 
         Route::get('checkin', [CheckinController::class, 'index'])->name('checkin.index');
         Route::post('checkin', [CheckinController::class, 'store'])->name('checkin.store');

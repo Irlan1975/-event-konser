@@ -36,7 +36,17 @@
                         </tbody>
                     </table>
                 </div>
-                <div class="mt-4 flex justify-end gap-8 border-t border-white/10 pt-4 text-sm">
+                <div class="mt-4 flex flex-wrap justify-end gap-8 border-t border-white/10 pt-4 text-sm">
+                    <div class="text-right">
+                        <p class="text-xs text-zinc-500">Subtotal tiket</p>
+                        <p class="text-zinc-200"><x-rupiah :value="$order->subtotal ?? $order->total" /></p>
+                    </div>
+                    @if ((float) $order->discount_amount > 0)
+                        <div class="text-right">
+                            <p class="text-xs text-zinc-500">Diskon {{ $order->voucher_code }}</p>
+                            <p class="text-neon">-<x-rupiah :value="$order->discount_amount" /></p>
+                        </div>
+                    @endif
                     <div class="text-right">
                         <p class="text-xs text-zinc-500">Total tiket</p>
                         <p class="text-zinc-200"><x-rupiah :value="$order->total" /></p>

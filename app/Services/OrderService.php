@@ -14,6 +14,8 @@ use RuntimeException;
 
 class OrderService
 {
+    public function __construct(protected VoucherService $vouchers = new VoucherService) {}
+
     public const MAX_TICKETS_PER_ORDER = 5;
 
     public const PAYMENT_WINDOW_HOURS = 24;
@@ -24,8 +26,13 @@ class OrderService
      * @param  array<int, int>  $quantities  [ticket_category_id => quantity]
      * @param  array{name: string, email: string, phone: string}  $customer
      */
-    public function create(User $user, Concert $concert, array $quantities, array $customer, PaymentGateway $gateway): Order
+    public function create(User $user, Concert $concert, array $quantities, array $customer, PaymentGateway $gateway, ?string $voucherCode = null): Order
     {
+        $voucherCode = $voucherCode !== null ? trim($voucherCode) : null;
+        if ($voucherCode === '') {
+            $voucherCode = null;
+        }
+
         $quantities = array_filter($quantities, fn (int $qty): bool => $qty > 0);
 
         if ($quantities === []) {
@@ -42,7 +49,7 @@ class OrderService
             ]);
         }
 
-        return DB::transaction(function () use ($user, $concert, $quantities, $customer, $gateway): Order {
+        return DB::transaction(function () use ($user, $concert, $quantities, $customer, $gateway, $voucherCode): Order {
             $categories = TicketCategory::query()
                 ->whereIn('id', array_keys($quantities))
                 ->where('concert_id', $concert->id)
@@ -83,6 +90,20 @@ class OrderService
                 $total += (float) $category->price * $quantity;
             }
 
+            $subtotal = round($total, 2);
+            $discount = 0.0;
+            $finalTotal = $subtotal;
+            $voucherId = null;
+            $voucherCodeStored = null;
+
+            if ($voucherCode) {
+                $applied = $this->vouchers->applyLocked($voucherCode, $user, $subtotal);
+                $discount = $applied['discount'];
+                $finalTotal = $applied['total'];
+                $voucherId = $applied['voucher']->id;
+                $voucherCodeStored = $applied['voucher']->code;
+            }
+
             $order = Order::create([
                 'user_id' => $user->id,
                 'concert_id' => $concert->id,
@@ -90,9 +111,13 @@ class OrderService
                 'customer_name' => $customer['name'],
                 'customer_email' => $customer['email'],
                 'customer_phone' => $customer['phone'],
-                'total' => $total,
+                'subtotal' => $subtotal,
+                'discount_amount' => $discount,
+                'total' => $finalTotal,
                 'unique_code' => $gateway->requiresUniqueCode() ? random_int(101, 999) : 0,
                 'payment_method' => $gateway->key(),
+                'voucher_id' => $voucherId,
+                'voucher_code' => $voucherCodeStored,
                 'status' => Order::STATUS_PENDING,
                 'expired_at' => $now->copy()->addHours(self::PAYMENT_WINDOW_HOURS),
             ]);
@@ -130,6 +155,10 @@ class OrderService
                     ->whereKey($item->ticket_category_id)
                     ->increment('stock', $item->quantity);
             });
+
+            if ($locked->voucher_id && $locked->status !== Order::STATUS_REJECTED) {
+                $this->vouchers->restore($locked->voucher_id);
+            }
 
             $locked->update(['status' => $status]);
             $order->refresh();
@@ -230,6 +259,10 @@ class OrderService
                     ->whereKey($item->ticket_category_id)
                     ->increment('stock', $item->quantity);
             });
+
+            if ($locked->voucher_id) {
+                $this->vouchers->restore($locked->voucher_id);
+            }
 
             $locked->update([
                 'status' => Order::STATUS_REJECTED,

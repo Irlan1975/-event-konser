@@ -21,6 +21,7 @@ class StoreOrderRequest extends FormRequest
             'quantities' => ['required', 'array'],
             'quantities.*' => ['nullable', 'integer', 'min:0', 'max:5'],
             'payment_method' => ['required', 'string', 'in:bank_transfer,midtrans'],
+            'voucher_code' => ['nullable', 'string', 'max:50'],
             'customer_name' => ['required', 'string', 'max:100'],
             'customer_email' => ['required', 'email', 'max:150'],
             'customer_phone' => ['required', 'string', 'max:30', 'regex:/^[0-9+\-\s()]+$/'],

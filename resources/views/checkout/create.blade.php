@@ -19,9 +19,40 @@
             add(item) {
                 if (!item.available || this.totalTickets() >= this.max || item.qty >= item.stock) return;
                 item.qty++;
+                if (this.voucher) { this.applyVoucher(); }
             },
-            remove(item) { if (item.qty > 0) item.qty--; },
-            format(value) { return 'Rp ' + new Intl.NumberFormat('id-ID').format(value); }
+            remove(item) {
+                if (item.qty > 0) item.qty--;
+                if (this.voucher) { this.applyVoucher(); }
+            },
+            format(value) { return 'Rp ' + new Intl.NumberFormat('id-ID').format(value); },
+            voucherCode: '{{ old('voucher_code', '') }}',
+            voucher: null,
+            voucherError: '',
+            voucherLoading: false,
+            async applyVoucher() {
+                this.voucherError = '';
+                if (!this.voucherCode.trim()) { this.voucherError = 'Masukkan kode voucher.'; return; }
+                this.voucherLoading = true;
+                try {
+                    const response = await fetch('{{ route('vouchers.validate') }}', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' },
+                        body: JSON.stringify({ concert_id: {{ $concert->id }}, quantities: this.items.reduce((acc, item) => { acc[item.id] = item.qty; return acc; }, {}), voucher_code: this.voucherCode })
+                    });
+                    const data = await response.json();
+                    if (!response.ok) { throw new Error(data.message || 'Voucher tidak valid.'); }
+                    this.voucher = data;
+                    this.voucherCode = data.voucher_code;
+                } catch (error) {
+                    this.voucher = null;
+                    this.voucherError = error.message;
+                } finally {
+                    this.voucherLoading = false;
+                }
+            },
+            removeVoucher() { this.voucher = null; this.voucherCode = ''; this.voucherError = ''; },
+            finalTotal() { return this.voucher ? this.voucher.total : this.totalPrice(); }
          }">
         <nav class="mb-6 flex flex-wrap items-center gap-2 text-xs text-zinc-500" aria-label="Breadcrumb">
             <a href="{{ route('concerts.show', $concert) }}" class="hover:text-neon">{{ \Illuminate\Support\Str::limit($concert->title, 42) }}</a>
@@ -203,6 +234,23 @@
                         <div x-show="totalTickets() === 0" class="text-sm text-zinc-500">Belum ada tiket dipilih.</div>
                     </div>
 
+                    <div class="mt-4 space-y-3 border-t border-line pt-4">
+                        <label class="label" for="voucher_code">Kode Voucher</label>
+                        <div class="flex gap-2">
+                            <input id="voucher_code" type="text" x-model="voucherCode" class="field" placeholder="Masukkan kode" :disabled="voucher !== null">
+                            <button type="button" @click="applyVoucher()" class="btn-ghost !px-4 !py-2.5 text-xs" :disabled="voucherLoading || voucher !== null">
+                                <span x-show="!voucherLoading">Terapkan</span>
+                                <span x-show="voucherLoading">Memeriksa...</span>
+                            </button>
+                        </div>
+                        <button type="button" x-show="voucher !== null" @click="removeVoucher()" class="text-xs font-bold text-rose-400 uppercase">Hapus Voucher</button>
+                        <p x-show="voucherError" class="text-xs text-rose-400" x-text="voucherError"></p>
+                        <div x-show="voucher !== null" class="rounded-xl border border-neon/30 bg-neon/5 p-3 text-xs text-zinc-200">
+                            <p class="font-semibold text-neon" x-text="voucher ? voucher.name : ''"></p>
+                            <p class="mt-1" x-text="voucher ? ('Diskon: ' + format(voucher.discount)) : ''"></p>
+                        </div>
+                    </div>
+
                     <div class="mt-4 space-y-2 border-t border-line pt-4 text-sm">
                         <div class="flex justify-between text-zinc-400">
                             <span>Total tiket</span>
@@ -210,14 +258,18 @@
                         </div>
                         <div class="flex justify-between text-zinc-400">
                             <span>Subtotal</span>
-                            <span class="font-semibold text-zinc-200" x-text="format(totalPrice())"></span>
+                            <span class="font-semibold text-zinc-200" x-text="format(voucher ? voucher.subtotal : totalPrice())"></span>
+                        </div>
+                        <div x-show="voucher !== null" class="flex justify-between text-neon">
+                            <span>Diskon Voucher</span>
+                            <span class="font-semibold" x-text="voucher ? ('-' + format(voucher.discount)) : ''"></span>
                         </div>
                         <p class="text-xs text-zinc-500">Kode unik pembayaran ditambahkan otomatis pada halaman berikutnya.</p>
                     </div>
 
                     <div class="mt-5 flex items-end justify-between border-t border-line pt-4">
                         <span class="text-xs font-bold tracking-widest text-zinc-400 uppercase">Total</span>
-                        <span class="font-display text-3xl text-neon" x-text="format(totalPrice())"></span>
+                        <span class="font-display text-3xl text-neon" x-text="format(finalTotal())"></span>
                     </div>
 
                     <button type="submit" class="btn-neon mt-5 w-full" :disabled="totalTickets() === 0" :class="totalTickets() === 0 ? 'opacity-40' : ''">
@@ -229,6 +281,7 @@
                     </p>
 
                     <input type="hidden" name="concert_id" value="{{ $concert->id }}">
+                    <input type="hidden" name="voucher_code" :value="voucher ? voucher.voucher_code : voucherCode">
                     @foreach ($categories as $category)
                         <input type="hidden" name="quantities[{{ $category->id }}]" :value="items.find(i => i.id === {{ $category->id }})?.qty ?? 0">
                     @endforeach

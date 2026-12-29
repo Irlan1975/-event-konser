@@ -86,6 +86,7 @@ class CheckoutController extends Controller
                 'phone' => $validated['customer_phone'],
             ],
             $gateway,
+            $validated['voucher_code'] ?? null,
         );
 
         $redirectUrl = $gateway->createTransaction($order);

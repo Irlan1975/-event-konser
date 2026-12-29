@@ -214,6 +214,16 @@
                             </tbody>
                             <tfoot>
                                 <tr>
+                                    <td colspan="3" class="px-4 py-2 text-right text-xs text-zinc-500">Subtotal tiket</td>
+                                    <td class="px-4 py-2 text-right text-zinc-200"><x-rupiah :value="$order->subtotal ?? $order->total" /></td>
+                                </tr>
+                                @if ((float) $order->discount_amount > 0)
+                                    <tr>
+                                        <td colspan="3" class="px-4 py-2 text-right text-xs text-zinc-500">Diskon voucher {{ $order->voucher_code }}</td>
+                                        <td class="px-4 py-2 text-right text-neon">-<x-rupiah :value="$order->discount_amount" /></td>
+                                    </tr>
+                                @endif
+                                <tr>
                                     <td colspan="3" class="px-4 py-2 text-right text-xs text-zinc-500">Total tiket</td>
                                     <td class="px-4 py-2 text-right text-zinc-200"><x-rupiah :value="$order->total" /></td>
                                 </tr>
